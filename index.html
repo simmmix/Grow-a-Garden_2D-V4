@@ -1336,6 +1336,15 @@ body.game-paused #sky, body.game-paused #ground, body.game-paused .plant,
 body.game-paused .cloud, body.game-paused #weatherEffect { animation-play-state: paused !important; }
 
 body #topBar #gardenHubButton{background:#fff!important;color:#26332a!important}
+@media (max-width: 650px) {
+    #topBar { right: 10px; flex-wrap: wrap; }
+    #topBar button { padding: 8px; font-size: 13px; }
+    body #xpBox { top: 90px !important; }
+    #weatherBox { top: 90px; left: 10px; transform: none; }
+    #coinBox { top: 125px; }
+    #xpGain { top: 157px; }
+    #inventory { top: 90px; max-height: calc(100dvh - 105px); }
+}
 #gardenPauseButton{margin-block-end:10px}
 #hubSettingsPanel .settingsGroup:first-of-type{margin-top:0}
 #gardenMusicTrack { margin:4px 0 8px 6px; padding:5px; max-width:100%; }
@@ -1950,6 +1959,7 @@ body.event-mikulas #coinBox, body.event-mikulas #weatherBox, body.event-mikulas 
   <div id="gardenHubHeader"><h2 id="gardenHubTitle">🏡 Zahrada – statistiky a mapa</h2><button onclick="closeGardenHub()">✖</button></div>
   <div id="gardenHubContent">
    <div class="hubTabs"><button id="hubStatsTab" class="active" onclick="showGardenHubTab('stats')">📊 Statistiky zahrady</button><button id="hubMapTab" onclick="showGardenHubTab('map')">🗺️ Mapa pozemků</button><button id="hubAchievementsTab" onclick="showGardenHubTab('achievements')">🏆 Achievementy</button><button type="button" id="hubOrdersTab" onclick="showGardenHubTab('orders')">📦 Objednávky</button><button type="button" id="hubHerbariumTab" onclick="showGardenHubTab('herbarium')">📖 Herbář</button><button type="button" id="hubSettingsTab" onclick="showGardenHubTab('settings')">⚙️ Nastavení</button></div>
+   <button type="button" id="gardenAiButton" class="menuButton" aria-haspopup="dialog">🤖 Zahradní AI</button>
    <button type="button" id="gardenPauseButton" class="menuButton" onclick="toggleGamePause()">⏸️ Pozastavit hru</button>
    <div id="hubStatsPanel"></div>
    <section id="hubHerbariumPanel" hidden aria-labelledby="hubHerbariumTab">
@@ -2109,6 +2119,57 @@ body.event-mikulas #coinBox, body.event-mikulas #weatherBox, body.event-mikulas 
         </div>
     </div>
 </div>
+
+<style>
+#gardenAiDialog {
+    width: min(660px, calc(100% - 24px));
+    max-height: 90dvh;
+    overflow: auto;
+    border: 2px solid #6d9d79;
+    border-radius: 16px;
+    background: #f7fff7;
+    color: #233829;
+    padding: clamp(12px, 3vw, 22px);
+}
+#gardenAiDialog::backdrop { background: #16271899; }
+#gardenAiDialog h2 { margin: 0; }
+#gardenAiDialog header, #gardenAiControls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#gardenAiDialog header { justify-content: space-between; }
+#gardenAiDialog select {
+    font: inherit;
+    border: 1px solid #6d9d79;
+    border-radius: 7px;
+    padding: 6px;
+}
+#gardenAiResults details {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border: 1px solid #c0d8c4;
+    border-radius: 9px;
+    background: white;
+}
+#gardenAiResults summary { font-weight: bold; cursor: pointer; }
+#gardenAiResults p { font-weight: bold; font-variant-numeric: tabular-nums; }
+#gardenAiResults li { margin-block: 4px; }
+</style>
+<dialog id="gardenAiDialog" aria-labelledby="gardenAiTitle" aria-describedby="gardenAiDescription">
+    <header>
+        <h2 id="gardenAiTitle">Zahradní AI</h2>
+        <form method="dialog"><button class="menuButton" id="gardenAiClose">Zavřít</button></form>
+    </header>
+    <p id="gardenAiDescription"></p>
+    <div id="gardenAiControls">
+        <label id="gardenAiDurationLabel" for="gardenAiDuration">Doba jednoho pokusu</label>
+        <select id="gardenAiDuration">
+            <option value="3">3 min</option>
+            <option value="10" selected>10 min</option>
+            <option value="30">30 min</option>
+        </select>
+        <button type="button" id="gardenAiStart" class="menuButton">Spustit pokusy</button>
+    </div>
+    <p id="gardenAiStatus" role="status"></p>
+    <div id="gardenAiResults"></div>
+</dialog>
 
 <script>
 
@@ -2828,6 +2889,7 @@ function hubText(cs,en,de){return tr(cs,en,de) || cs;}
 function openGardenHub() {
     if (!gardenPlaying) return;
     renderGardenHub();
+    document.getElementById("gardenAiButton").textContent = tr("🤖 Zahradní AI", "🤖 Garden AI", "🤖 Garten-KI");
     document.getElementById("gardenHubOverlay").style.display = "flex";
     syncGardenMusic();
     if (document.getElementById("hubMapPanel").style.display !== "none") {
@@ -5422,8 +5484,8 @@ function plantIsFlipped(plant) {
     return plant.flipX === true;
 }
 
-function getRandomCarrotVariant() {
-    const r = Math.random() * 100;
+function getRandomCarrotVariant(random = Math.random) {
+    const r = random() * 100;
     if (r < 80) return "normal";
     if (r < 95) return "silver";
     if (r < 99) return "gold";
@@ -5451,8 +5513,8 @@ function carrotVariantName(variant) {
    u všech rostlin; mrkev má vlastní vykreslení variant.
 ===================================================== */
 
-function getRandomPlantVariant() {
-    const r = Math.random() * 100;
+function getRandomPlantVariant(random = Math.random) {
+    const r = random() * 100;
     if (r < 69) return "normal";
     if (r < 89) return "silver";
     if (r < 96) return "gold";
@@ -5479,35 +5541,35 @@ function plantVariantName(variant) {
    NÁHODNÁ VELIKOST ROSTLINY
 ===================================================== */
 
-function getRandomSize() {
+function getRandomSize(random = Math.random) {
     // Pravděpodobnosti velikostí rostlin: dohromady přesně 100 %.
     // Překrývající se rozsahy (10–30, 20–40 a 30–50) jsou samostatné losovací kategorie.
-    const r = Math.random() * 100;
+    const r = random() * 100;
 
     if (r < 20) return 1.0;                                      // 20 %
-    if (r < 55) return Number((1 + Math.random() * 1.5).toFixed(1)); // 35 %
-    if (r < 78) return Number((2.5 + Math.random() * 2.5).toFixed(1)); // 23 %
-    if (r < 88) return Number((5 + Math.random() * 3).toFixed(1));     // 10 %
-    if (r < 92) return Number((8 + Math.random() * 2).toFixed(1));    // 4 %
-    if (r < 97) return Number((10 + Math.random() * 20).toFixed(1));  // 5 %
-    if (r < 99) return Number((20 + Math.random() * 20).toFixed(1));  // 2 %
-    return Number((30 + Math.random() * 20).toFixed(1));              // 1 %
+    if (r < 55) return Number((1 + random() * 1.5).toFixed(1)); // 35 %
+    if (r < 78) return Number((2.5 + random() * 2.5).toFixed(1)); // 23 %
+    if (r < 88) return Number((5 + random() * 3).toFixed(1));     // 10 %
+    if (r < 92) return Number((8 + random() * 2).toFixed(1));    // 4 %
+    if (r < 97) return Number((10 + random() * 20).toFixed(1));  // 5 %
+    if (r < 99) return Number((20 + random() * 20).toFixed(1));  // 2 %
+    return Number((30 + random() * 20).toFixed(1));              // 1 %
 }
 
 /* =====================================================
    VELIKOST JAHŮDKY
 ===================================================== */
 
-function getBerrySize() {
+function getBerrySize(random = Math.random) {
 
     if (
-        Math.random() < 0.05
+        random() < 0.05
     ) {
 
         return Number(
             (
                 5 +
-                Math.random() * 5
+                random() * 5
             ).toFixed(1)
         );
 
@@ -5516,7 +5578,7 @@ function getBerrySize() {
     return Number(
         (
             1 +
-            Math.random() * 3
+            random() * 3
         ).toFixed(1)
     );
 
@@ -5867,11 +5929,20 @@ function useHammerOnEgg(plant) {
     renderPlants();
 }
 
+const PLANT_FRUIT_SECONDS = {
+    strawberry:20, blueberry:8, rose:60, gardenStrawberry:30, grape:35, appleTree:12,
+    pearTree:30, apricotTree:4, plumTree:30, cherryTree:10, walnutTree:30, spruce:40,
+    christmasTree:600, belladonna:20, lemon:20
+};
+
+function plantFruitInterval(type) {
+    return modPlant(type)?.fruitInterval || (Object.hasOwn(PLANT_FRUIT_SECONDS, type) ? PLANT_FRUIT_SECONDS[type] : 0);
+}
+
 function processPlants() {
     if (gamePaused || !gardenPlaying) return;
     const now = Date.now();
-    const repeatTypes = ["strawberry", "blueberry", "rose", "gardenStrawberry", "grape", "appleTree", "pearTree", "apricotTree", "plumTree", "cherryTree", "walnutTree", "spruce", "christmasTree", "belladonna", "lemon"];
-    const repeats = type => repeatTypes.includes(type) || !!modPlant(type)?.fruitInterval;
+    const repeats = type => plantFruitInterval(type) > 0;
     const activeAnimals = game.animals || [];
     const activeChicken = chickenGrowthTargets();
     const activeDucks = activeAnimals.filter(a => a.type === "duck");
@@ -5914,7 +5985,6 @@ function processPlants() {
     const plotBoost = plotPlantGrowthBoost();
     const beeBonuses = beeGrowthBonuses();
     game.plants.forEach(plant => {
-        const custom = modPlant(plant.type);
         if (plant.type === "fireLily" && !plant.grown) {
             const previous = fireLilyTicks.get(plant);
             const sunny = currentWeather === "day";
@@ -5958,7 +6028,7 @@ function processPlants() {
 
         if (plant.grown && repeats(plant.type)) {
             if (!plant.lastFruitAt) plant.lastFruitAt = now;
-            const fruitInterval = custom?.fruitInterval || (plant.type === "blueberry" ? 8 : plant.type === "rose" ? 60 : plant.type === "gardenStrawberry" ? 30 : plant.type === "grape" ? 35 : plant.type === "appleTree" ? 12 : plant.type === "pearTree" ? 30 : plant.type === "apricotTree" ? 4 : plant.type === "plumTree" ? 30 : plant.type === "cherryTree" ? 10 : plant.type === "walnutTree" ? 30 : plant.type === "spruce" ? 40 : plant.type === "christmasTree" ? 600 : plant.type === "belladonna" ? 20 : plant.type === "lemon" ? 20 : 20);
+            const fruitInterval = plantFruitInterval(plant.type);
             const duckBoost = duckTargets.has(plant) ? 3 : 1;
             const seconds = ((now - plant.lastFruitAt) / 1000) * speed * duckBoost;
             if (seconds >= fruitInterval) {
@@ -7690,13 +7760,13 @@ function getWinterWeatherMultiplier(plant) {
         plant.weatherEffects?.[id] ? multiplier * weatherInfo[id].multiplier : multiplier, 1);
 }
 
-function getWeatherMultiplier(plant) {
+function getWeatherMultiplier(plant, weather = currentWeather) {
     const e = plant.weatherEffects || {};
     let m = 1;
     for (const id of harvestWeatherIds) if (e[id]) m *= weatherInfo[id].multiplier;
     if (e.easterChick) m *= 2;
     m *= Number(e.hornet) || 1;
-    const activeWeather = weatherInfo[currentWeather];
+    const activeWeather = weatherInfo[weather];
     if (activeWeather?.custom) m *= activeWeather.multiplier;
     return m;
 }
@@ -7975,18 +8045,18 @@ function sellCarrot(
    PRODEJ JAHŮDKY
 ===================================================== */
 
-function fruitCoinPrice(plant, fruit) {
+function fruitCoinPrice(plant, fruit, weather) {
     const prices={strawberry:12,blueberry:500,rose:3000,gardenStrawberry:1000,grape:8000,appleTree:100000,pearTree:10000000,apricotTree:15000000,plumTree:80000000,cherryTree:250000000,walnutTree:30000000000,spruce:1000000,belladonna:600,lemon:1000000000};
     const variant = plantVariantInfo(fruit.variant || "normal");
     return Math.round((modPlant(plant.type)?.sellPrice ?? prices[plant.type] ?? 0) *
-        fruit.size * variant.multiplier * getWeatherMultiplier(plant));
+        fruit.size * variant.multiplier * getWeatherMultiplier(plant, weather));
 }
 
-function singlePlantCoinPrice(plant) {
+function singlePlantCoinPrice(plant, weather) {
     const type = plant.type;
     const size = Number(plant.size) || 1;
     if (type === "fireLily") return plant.fireLilyReward === 0 ? FIRE_LILY_COINS : 0;
-    if (type === "clover") return Math.round(cloverVariantInfo(plant.cloverVariant).price * getWeatherMultiplier(plant));
+    if (type === "clover") return Math.round(cloverVariantInfo(plant.cloverVariant).price * getWeatherMultiplier(plant, weather));
     if (type === "halloweenPumpkin") {
         const base = plant.pumpkinFace === "blood" ? 2000000000 : plant.pumpkinFace === "smile" ? 500000000 : 100000000;
         return Math.round(base * size * getWinterWeatherMultiplier(plant) *
@@ -7995,7 +8065,12 @@ function singlePlantCoinPrice(plant) {
     const prices = {carrot:3, radish:350, daisy:1200, tulip:5000, potato:25000, sunflower:SUNFLOWER_SALE};
     const base = modPlant(type)?.sellPrice ?? prices[type] ?? 0;
     const variant = type === "carrot" ? carrotVariantInfo(plant.carrotVariant) : plantVariantInfo(plant.plantVariant);
-    return Math.round(base * size * variant.multiplier * getWeatherMultiplier(plant));
+    return Math.round(base * size * variant.multiplier * getWeatherMultiplier(plant, weather));
+}
+
+function christmasGiftGems(plant, fruit) {
+    return Math.max(1, Math.min(20, Number(fruit.giftGemValue) || 1)) * getWinterWeatherMultiplier(plant) *
+        (plant.weatherEffects?.easterChick ? 2 : 1) * (Number(plant.weatherEffects?.hornet) || 1);
 }
 
 function sellBerry(plantId, berryId, batch = false) {
@@ -8003,7 +8078,7 @@ function sellBerry(plantId, berryId, batch = false) {
     const i=(plant.fruits||[]).findIndex(b=>b.id===berryId); if(i===-1)return;
     const fruit=plant.fruits[i];
     if (plant.favorite || fruit.favorite) { showFavoriteProtection(); return; }
-    if(plant.type==="christmasTree"){ const gems=Math.max(1,Math.min(20,Number(fruit.giftGemValue)||1)) * getWinterWeatherMultiplier(plant) * (plant.weatherEffects?.easterChick ? 2 : 1)*(Number(plant.weatherEffects?.hornet) || 1); if(game.gems!=="Infinity")game.gems+=gems; rewardModHarvest(); plant.fruits.splice(i,1); game.totalHarvests=(game.totalHarvests||0)+1; if (batch) return; awardXP(ACTION_XP.harvest); updateCoins(); saveGame(); renderPlants(); playGameSound("harvest"); showMessage(tr(`🎁 Získal jsi ${gems} 💎`,`🎁 You got ${gems} 💎`,`🎁 Du hast ${gems} 💎 erhalten`)); return; }
+    if(plant.type==="christmasTree"){ const gems=christmasGiftGems(plant, fruit); if(game.gems!=="Infinity")game.gems+=gems; rewardModHarvest(); plant.fruits.splice(i,1); game.totalHarvests=(game.totalHarvests||0)+1; if (batch) return; awardXP(ACTION_XP.harvest); updateCoins(); saveGame(); renderPlants(); playGameSound("harvest"); showMessage(tr(`🎁 Získal jsi ${gems} 💎`,`🎁 You got ${gems} 💎`,`🎁 Du hast ${gems} 💎 erhalten`)); return; }
     const price = fruitCoinPrice(plant, fruit);
     if (game.coins !== "Infinity") game.coins += price;
     game.totalHarvests = (game.totalHarvests || 0) + 1;
@@ -8015,8 +8090,8 @@ function sellBerry(plantId, berryId, batch = false) {
     if (batch) return;
     updateCoins(); saveGame(); renderPlants(); playGameSound("harvest"); showMessage(tr(`💰 Prodáno za ${price}`,`💰 Sold for ${price}`,`💰 Für ${price} verkauft`));
 }
-function getRandomCloverVariant() {
-    const r=Math.random()*6400;
+function getRandomCloverVariant(random = Math.random) {
+    const r=random()*6400;
     if(r < 6400-80) return "three";
     if(r < 6400-1) return "four";
     return "five";
@@ -10331,7 +10406,7 @@ startWeatherSystem();
 
 
 </script>
-
+<script src="garden-ai.js"></script>
 
 <!-- GAG2D_PROJECT_INFO_START
 INFORMACE PRO BUDOUCÍ ÚPRAVY CHATGPT – Grow A Garden 2D
